@@ -1,0 +1,422 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/formatting/fechas.dart';
+import '../../../core/layout/adaptive_shell.dart';
+import '../../../core/theme/caserito_theme.dart';
+import '../../../core/widgets/neu/neu_surface.dart';
+import '../../../core/widgets/neu/caserito_background.dart';
+import '../../../core/widgets/illustrations/bodega_art.dart';
+import '../../../core/widgets/pin_pad.dart';
+import '../../../core/widgets/caserito_logo.dart';
+import '../../legal/hoja_legal.dart';
+import '../data/demo_pin_verifier.dart';
+import '../data/pin_seguro.dart';
+import '../domain/pin_verifier.dart';
+import 'codigo_rescate_widgets.dart';
+import 'session_controller.dart';
+
+/// Acceso con PIN. Pantalla limpia: marca, saludo y teclado.
+/// En escritorio, el teclado va dentro de una tarjeta en relieve y también
+/// acepta los números del teclado físico.
+class AccesoPage extends ConsumerStatefulWidget {
+  const AccesoPage({super.key});
+
+  @override
+  ConsumerState<AccesoPage> createState() => _AccesoPageState();
+}
+
+class _AccesoPageState extends ConsumerState<AccesoPage> {
+  Timer? _ticker;
+  Duration _remaining = Duration.zero;
+
+  /// Primer uso: el PIN escrito la primera vez (falta repetirlo).
+  String? _firstPin;
+  String? _setupMessage;
+
+  /// Primer uso: aceptó los términos y el aviso de privacidad.
+  bool _accepted = false;
+
+  /// Primer uso: el código de rescate recién creado, para anotarlo.
+  String? _newRescue;
+
+  Widget _setupPad(BuildContext context, PinVerifier verifier) {
+    final theme = Theme.of(context);
+    final repeating = _firstPin != null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          repeating
+              ? 'Escríbelo otra vez para confirmar.'
+              : 'Te damos la bienvenida a Caserito. Crea un PIN de 4 números para '
+                    'proteger tu caja. No lo compartas con nadie.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyLarge,
+        ),
+        const SizedBox(height: CaseritoSpacing.md),
+        if (!repeating) ...[
+          LegalAcceptance(
+            value: _accepted,
+            onChanged: (v) => setState(() => _accepted = v),
+          ),
+        ],
+        SizedBox(
+          height: 44,
+          child: Center(
+            child: Text(
+              _setupMessage ?? '',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.error,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+        // Sin aceptar, el teclado se ve pero no responde.
+        IgnorePointer(
+          ignoring: !_accepted,
+          child: AnimatedOpacity(
+            opacity: _accepted ? 1 : 0.4,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : CaseritoMotion.base,
+            child: PinPad(
+              enabled: _accepted,
+              key: ValueKey(repeating ? 'repetir' : 'crear'),
+              title: repeating ? 'Repite tu PIN' : 'Crea tu PIN',
+              errorText: ' ',
+              onCompleted: (pin) async {
+                if (!repeating) {
+                  if (isWeakPin(pin)) {
+                    setState(
+                      () => _setupMessage =
+                          'Ese PIN es muy fácil de adivinar. Elige otro.',
+                    );
+                    return false;
+                  }
+                  setState(() {
+                    _firstPin = pin;
+                    _setupMessage = null;
+                  });
+                  return true;
+                }
+                if (pin != _firstPin) {
+                  setState(() {
+                    _firstPin = null;
+                    _setupMessage = 'No coinciden. Créalo de nuevo.';
+                  });
+                  return false;
+                }
+                await verifier.setPin(pin);
+                // Antes de entrar, el código de rescate para anotarlo.
+                final code = await verifier.createRescueCode();
+                if (!mounted) return true;
+                setState(() => _newRescue = code);
+                return true;
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshLock();
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  /// Actualiza la cuenta regresiva del bloqueo por intentos.
+  void _refreshLock() {
+    final left = ref.read(sessionProvider.notifier).remainingLockout();
+    setState(() => _remaining = left);
+    _ticker?.cancel();
+    if (left > Duration.zero) {
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+        final l = ref.read(sessionProvider.notifier).remainingLockout();
+        setState(() => _remaining = l);
+        if (l == Duration.zero) _ticker?.cancel();
+      });
+    }
+  }
+
+  Future<bool> _submit(String pin) async {
+    final result = await ref.read(sessionProvider.notifier).tryUnlock(pin);
+    if (!mounted) return result == UnlockResult.ok;
+    if (result != UnlockResult.ok) _refreshLock();
+    return result == UnlockResult.ok;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final verifier = ref.watch(pinVerifierProvider);
+    final attempts = ref.watch(sessionProvider).failedAttempts;
+    final locked = _remaining > Duration.zero;
+    final isDesktop = screenSizeOf(context) != ScreenSize.mobile;
+    final now = DateTime.now();
+
+    final header = Column(
+      children: [
+        // Móvil: la bodega ilustrada da la bienvenida.
+        const BodegaIllustration(height: 132),
+        const SizedBox(height: CaseritoSpacing.md),
+        Text(
+          '${saludo(now)} · ${fechaLarga(now)}',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+
+    final Widget pad;
+    final rescue = _newRescue;
+    if (rescue != null) {
+      pad = ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: RescueCodeView(
+          code: rescue,
+          onDone: () => ref.read(sessionProvider.notifier).unlockAfterSetup(),
+        ),
+      );
+    } else if (!verifier.isConfigured && verifier.canChange) {
+      pad = _setupPad(context, verifier);
+    } else if (!verifier.isConfigured) {
+      pad = Padding(
+        padding: const EdgeInsets.all(CaseritoSpacing.lg),
+        child: Text(
+          'Aún no hay un PIN configurado en este equipo.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyLarge,
+        ),
+      );
+    } else {
+      pad = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedSize(
+            duration: CaseritoMotion.base,
+            child: locked
+                ? _LockBanner(remaining: _remaining)
+                : const SizedBox(width: double.infinity),
+          ),
+          IgnorePointer(
+            ignoring: locked,
+            child: AnimatedOpacity(
+              opacity: locked ? 0.4 : 1,
+              duration: CaseritoMotion.base,
+              child: PinPad(
+                length: verifier.length,
+                onCompleted: _submit,
+                errorText: attempts % SessionController.maxAttempts != 0
+                    ? 'PIN incorrecto. Te quedan '
+                          '${SessionController.maxAttempts - attempts % SessionController.maxAttempts} '
+                          'intentos.'
+                    : 'PIN incorrecto.',
+              ),
+            ),
+          ),
+          if (verifier.canChange)
+            TextButton(
+              onPressed: () => context.push('/rescate'),
+              child: const Text('¿Olvidaste tu PIN?'),
+            ),
+          if (kDebugMode && verifier is DemoPinVerifier) ...[
+            const SizedBox(height: CaseritoSpacing.sm),
+            Text(
+              'Modo desarrollo · PIN ficticio: ${DemoPinVerifier.demoPin}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: context.statusColors.expiring.foreground,
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
+    final body = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        header,
+        const SizedBox(height: CaseritoSpacing.xl),
+        pad,
+      ],
+    );
+
+    return CaseritoBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(CaseritoSpacing.lg),
+              child: MediaQuery.sizeOf(context).width >= 900
+                  ? _DesktopAccess(pad: pad)
+                  : isDesktop
+                  ? NeuSurface(
+                      level: 3,
+                      radius: 32,
+                      padding: const EdgeInsets.all(CaseritoSpacing.xxl),
+                      child: SizedBox(width: 360, child: body),
+                    )
+                  : body,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Escritorio: tarjeta en relieve con dos paneles. A la izquierda, la
+/// "pantalla" azul marino con la marca; a la derecha, el teclado.
+class _DesktopAccess extends StatelessWidget {
+  const _DesktopAccess({required this.pad});
+
+  final Widget pad;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final brand = context.brand;
+    final now = DateTime.now();
+    return NeuSurface(
+      level: 3,
+      radius: 36,
+      padding: const EdgeInsets.all(CaseritoSpacing.md),
+      child: SizedBox(
+        width: 860,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(26),
+                  child: CustomPaint(
+                    painter: InsetShadowPainter(
+                      color: brand.heroBackground,
+                      highlight: Colors.white.withValues(alpha: 0.06),
+                      shade: Colors.black.withValues(alpha: 0.5),
+                      radius: 26,
+                      intensity: 1.4,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(CaseritoSpacing.xxl),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const CaseritoLogo(size: 56),
+                          const Expanded(
+                            child: Center(
+                              child: Padding(
+                                padding: EdgeInsets.symmetric(
+                                  vertical: CaseritoSpacing.lg,
+                                ),
+                                child: BodegaIllustration(height: 210),
+                              ),
+                            ),
+                          ),
+                          Text(
+                            'Caserito',
+                            style: theme.textTheme.displayMedium?.copyWith(
+                              color: brand.onHero,
+                            ),
+                          ),
+                          const SizedBox(height: CaseritoSpacing.xs),
+                          Text(
+                            'Inventario, compras, ventas y finanzas de tu '
+                            'bodega, en un solo lugar.',
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: brand.onHeroMuted,
+                            ),
+                          ),
+                          const SizedBox(height: CaseritoSpacing.xl),
+                          Text(
+                            '${saludo(now)} · ${fechaLarga(now)}',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: brand.heroAccent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: CaseritoSpacing.xl,
+                    vertical: CaseritoSpacing.xl,
+                  ),
+                  child: Center(child: pad),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LockBanner extends StatelessWidget {
+  const _LockBanner({required this.remaining});
+
+  final Duration remaining;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = context.statusColors.out;
+    final s = remaining.inSeconds;
+    final text = s >= 60
+        ? '${s ~/ 60} min ${(s % 60).toString().padLeft(2, '0')} s'
+        : '$s s';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: CaseritoSpacing.md),
+      child: Semantics(
+        liveRegion: true,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: tone.background,
+            borderRadius: CaseritoRadii.button,
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(CaseritoSpacing.sm),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.lock_clock_rounded, color: tone.foreground),
+                const SizedBox(width: CaseritoSpacing.xs),
+                Flexible(
+                  child: Text(
+                    'Demasiados intentos. Espera $text.',
+                    style: Theme.of(context).textTheme.labelLarge
+                        ?.copyWith(color: tone.foreground),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
