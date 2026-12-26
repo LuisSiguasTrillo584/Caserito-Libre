@@ -17,6 +17,7 @@ abstract final class CaseritoTheme {
         CaseritoStatusColors.light,
         CaseritoBrandColors.light,
         CaseritoDepth.light,
+        CaseritoShelf.light,
         CaseritoCategoryColors.light,
       ], font);
 
@@ -25,6 +26,7 @@ abstract final class CaseritoTheme {
         CaseritoStatusColors.dark,
         CaseritoBrandColors.dark,
         CaseritoDepth.dark,
+        CaseritoShelf.dark,
         CaseritoCategoryColors.dark,
       ], font);
 

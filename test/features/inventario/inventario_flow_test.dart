@@ -334,7 +334,8 @@ void main() {
     expect(lot.remaining, 10);
     final due = DateTime(today.year, today.month, today.day + 4);
     expect(lot.expiry, due);
-    expect(find.textContaining('vence el'), findsWidgets);
+    expect(find.text('Vencimiento'), findsOneWidget);
+    expect(find.textContaining(formatDate(due)), findsOneWidget);
 
     // Al comprar más, la fecha ya viene calculada (hoy + 4 días).
     final buy = find.text('Registrar compra');

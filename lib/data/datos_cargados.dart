@@ -12,6 +12,8 @@ import '../features/caja/domain/caja.dart';
 import '../features/compras/domain/compra.dart';
 import '../features/compras/domain/lista_compras.dart';
 import '../features/encargos/domain/encargo.dart';
+import '../features/encargos/domain/lista_hoy_choice.dart';
+import '../features/encargos/domain/lista_web.dart';
 import '../features/fiados/domain/fiado.dart';
 import '../features/inventario/domain/producto.dart';
 import '../features/inventario/domain/salida.dart';
@@ -50,6 +52,7 @@ abstract final class SettingKeys {
   static const failedAttempts = 'acceso.intentos';
   static const lockedUntil = 'acceso.bloqueado_hasta';
   static const autoLockMinutes = 'acceso.bloqueo_minutos';
+  static const lastUse = 'acceso.ultimo_uso';
   static const pinHash = 'pin.hash';
   static const pinSalt = 'pin.sal';
   static const pinIterations = 'pin.vueltas';
@@ -57,6 +60,8 @@ abstract final class SettingKeys {
   static const rescueHash = 'rescate.hash';
   static const rescueSalt = 'rescate.sal';
   static const rescueIterations = 'rescate.vueltas';
+  static const listaWeb = 'lista.web';
+  static const todayList = 'lista.elegido';
   static const cashTolerance = 'caja.tolerancia';
   static const cashIncludesPurchases = 'caja.compras';
 }
@@ -77,6 +82,9 @@ class LoadedData {
     this.cashCloses = const [],
     this.cashSettings = const CashSettings(),
     this.autoLockMinutes,
+    this.lastUse,
+    this.listaWeb,
+    this.todayList,
     required this.dismissed,
     required this.failedAttempts,
     this.lockedUntil,
@@ -101,6 +109,15 @@ class LoadedData {
 
   /// Minutos fuera de la app antes de pedir el PIN (nulo: el sugerido).
   final int? autoLockMinutes;
+
+  /// Última vez que se usó la app (nulo: nunca).
+  final DateTime? lastUse;
+
+  /// La lista en internet (nulo: nunca la usó).
+  final ListaWeb? listaWeb;
+
+  /// Secciones y precios de la lista del día (nulo: la sugerencia).
+  final TodayListChoice? todayList;
   final Set<String> dismissed;
   final int failedAttempts;
   final DateTime? lockedUntil;
@@ -435,6 +452,11 @@ Future<LoadedData?> loadAll(CaseritoDatabase db) async {
     autoLockMinutes: int.tryParse(
       await db.setting(SettingKeys.autoLockMinutes) ?? '',
     ),
+    todayList: TodayListChoice.fromJson(
+      await db.setting(SettingKeys.todayList),
+    ),
+    listaWeb: ListaWeb.fromJson(await db.setting(SettingKeys.listaWeb)),
+    lastUse: DateTime.tryParse(await db.setting(SettingKeys.lastUse) ?? ''),
     dismissed: dismissedJson == null
         ? const {}
         : {for (final s in jsonDecode(dismissedJson) as List) s as String},

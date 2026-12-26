@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:caserito/core/theme/caserito_theme.dart';
+import 'package:caserito/core/widgets/illustrations/tiendita.dart';
 import 'package:caserito/features/ajustes/data/autoria.dart';
 import 'package:caserito/features/ajustes/presentation/acerca_page.dart';
 
@@ -54,6 +55,47 @@ void main() {
     final e = tester.takeException();
     expect(e, isNull);
   });
+
+  for (final (size, text) in [
+    (const Size(411, 890), 1.0),
+    (const Size(360, 740), 1.6),
+    (const Size(1280, 860), 1.0),
+  ]) {
+    testWidgets('todo queda al centro (${size.width}, letra $text)', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pump(tester, size);
+      final middle = size.width / 2;
+      for (final f in [
+        find.text('Acerca de Caserito'),
+        find.byType(Tiendita),
+        find.text('Caserito'),
+        find.text('Versión 1.0.0 (1)'),
+        find.text('Desarrollado por'),
+        find.bySemanticsLabel('Emblema del creador'),
+        find.text(creatorName),
+        find.text(creatorTitle),
+        find.text('Descarga oficial'),
+        find.text('Licencias'),
+      ]) {
+        // El ícono del botón "Licencias" va junto al texto: se mide entero.
+        final target = f.toString().contains('Licencias')
+            ? find.ancestor(
+                of: f,
+                matching: find.byWidgetPredicate((w) => w is OutlinedButton),
+              )
+            : f;
+        expect(
+          tester.getCenter(target).dx,
+          moreOrLessEquals(middle, epsilon: 1),
+          reason: '$f',
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('muestra los derechos de autor y, oculta, la huella', (
     tester,

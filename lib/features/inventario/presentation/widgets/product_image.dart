@@ -58,6 +58,7 @@ class ProductImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final depth = context.depth;
     final brand = context.brand;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final path = type.imagePath;
     final hasPhoto = path != null && File(path).existsSync();
 
@@ -80,7 +81,7 @@ class ProductImage extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: Color.lerp(depth.base, Colors.white, 0.55),
+          color: Color.lerp(depth.base, Colors.white, dark ? 0.10 : 0.55),
           border: ring
               ? Border.all(
                   color: brand.warm.withValues(alpha: 0.55),
@@ -104,7 +105,12 @@ class ProductImage extends StatelessWidget {
   }
 
   Widget _artFallback(BuildContext context) => ColoredBox(
-    color: Color.lerp(context.depth.base, Colors.white, 0.7)!,
+    color: Color.lerp(
+      context.depth.base,
+      Colors.white,
+      // De noche, un fondo oscuro: el casi blanco se veía gris.
+      Theme.of(context).brightness == Brightness.dark ? 0.08 : 0.7,
+    )!,
     child: Center(
       child: ProductArtwork(
         art: type.effectiveArt,

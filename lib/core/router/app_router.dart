@@ -17,6 +17,10 @@ import '../../features/dev/presentation/component_gallery_page.dart';
 import '../../features/encargos/presentation/encargo_detalle_page.dart';
 import '../../features/encargos/presentation/encargo_form_page.dart';
 import '../../features/encargos/presentation/encargos_page.dart';
+import '../../features/encargos/presentation/cartel_page.dart';
+import '../../features/encargos/presentation/lista_hoy_page.dart';
+import '../../features/encargos/presentation/mi_enlace_page.dart';
+import '../../features/encargos/presentation/pedido_page.dart';
 import '../../features/fiados/presentation/cliente_detalle_page.dart';
 import '../../features/fiados/presentation/fiados_page.dart';
 import '../../features/inicio/presentation/inicio_page.dart';
@@ -133,6 +137,26 @@ final routerProvider = Provider<GoRouter>((ref) {
                         path: 'nuevo',
                         parentNavigatorKey: rootNavigatorKey,
                         builder: (context, state) => const EncargoFormPage(),
+                      ),
+                      GoRoute(
+                        path: 'lista-hoy',
+                        parentNavigatorKey: rootNavigatorKey,
+                        builder: (context, state) => const ListaHoyPage(),
+                      ),
+                      GoRoute(
+                        path: 'cartel',
+                        parentNavigatorKey: rootNavigatorKey,
+                        builder: (context, state) => const CartelPage(),
+                      ),
+                      GoRoute(
+                        path: 'mi-enlace',
+                        parentNavigatorKey: rootNavigatorKey,
+                        builder: (context, state) => const MiEnlacePage(),
+                      ),
+                      GoRoute(
+                        path: 'pedido',
+                        parentNavigatorKey: rootNavigatorKey,
+                        builder: (context, state) => const PedidoPage(),
                       ),
                       GoRoute(
                         path: ':id',

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/caserito_theme.dart';
+import 'motion/motion.dart';
 import 'neu/neu_surface.dart';
 
 /// Opción plegable, como una pregunta: se toca el título, se abre y muestra
@@ -100,10 +101,7 @@ class PreguntaPlegable extends StatelessWidget {
           ),
           // Se abre y se cierra con suavidad (sin animación si el sistema
           // pide reducir movimiento).
-          AnimatedSize(
-            duration: duration,
-            curve: CaseritoMotion.out,
-            alignment: Alignment.topCenter,
+          SmoothSize(
             child: open
                 ? Padding(
                     padding: const EdgeInsets.fromLTRB(

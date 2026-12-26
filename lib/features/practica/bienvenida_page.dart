@@ -66,7 +66,7 @@ class _BienvenidaPageState extends ConsumerState<BienvenidaPage> {
               child: ListView(
                 padding: const EdgeInsets.all(CaseritoSpacing.lg),
                 children: [
-                  const BodegaIllustration(height: 120),
+                  const Tiendita(height: 120),
                   const SizedBox(height: CaseritoSpacing.md),
                   Semantics(
                     header: true,

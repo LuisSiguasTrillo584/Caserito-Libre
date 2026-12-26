@@ -234,3 +234,21 @@ class _CheckPainter extends CustomPainter {
   bool shouldRepaint(_CheckPainter old) =>
       old.progress != progress || old.color != color;
 }
+
+/// Cambia de alto con suavidad. Con "quitar animaciones" cambia de una vez:
+/// AnimatedSize con duración cero falla.
+class SmoothSize extends StatelessWidget {
+  const SmoothSize({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context)
+      ? child
+      : AnimatedSize(
+          duration: CaseritoMotion.base,
+          curve: CaseritoMotion.out,
+          alignment: Alignment.topCenter,
+          child: child,
+        );
+}

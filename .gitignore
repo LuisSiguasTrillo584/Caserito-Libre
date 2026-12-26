@@ -57,6 +57,9 @@ key.properties
 android/key.properties
 android/local.properties
 google-services.json
+GoogleService-Info.plist
+*.credentials.json
+service-account*.json
 *.pem
 *.p12
 
@@ -92,3 +95,11 @@ licencia*.txt
 
 # Capturas de prueba locales
 /test/_capturas/
+
+# Por si algún día se agregan herramientas de Node (no se usan hoy)
+node_modules/
+
+# Página de la lista: datos de cada cuenta de Cloudflare
+/lista_web/.wrangler/
+/lista_web/node_modules/
+/lista_web/wrangler.mio.jsonc

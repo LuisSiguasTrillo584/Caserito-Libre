@@ -10,7 +10,7 @@ import '../../../core/layout/adaptive_shell.dart';
 import '../../../core/theme/caserito_theme.dart';
 import '../../../core/widgets/neu/neu_surface.dart';
 import '../../../core/widgets/neu/caserito_background.dart';
-import '../../../core/widgets/illustrations/bodega_art.dart';
+import '../../../core/widgets/illustrations/tiendita.dart';
 import '../../../core/widgets/pin_pad.dart';
 import '../../../core/widgets/caserito_logo.dart';
 import '../../legal/hoja_legal.dart';
@@ -30,7 +30,17 @@ class AccesoPage extends ConsumerStatefulWidget {
   ConsumerState<AccesoPage> createState() => _AccesoPageState();
 }
 
-class _AccesoPageState extends ConsumerState<AccesoPage> {
+class _AccesoPageState extends ConsumerState<AccesoPage>
+    with SingleTickerProviderStateMixin {
+  /// Al empezar o tras horas sin usar la app: la tiendita se abre al centro,
+  /// sube despacio y recién aparece el teclado. Nulo: todo en su sitio.
+  AnimationController? _intro;
+  bool _opening = false;
+  bool _introReady = false;
+  final _storeKey = GlobalKey();
+
+  /// Del lugar de la tiendita al centro de la pantalla.
+  Offset _toCenter = Offset.zero;
   Timer? _ticker;
   Duration _remaining = Duration.zero;
 
@@ -130,11 +140,114 @@ class _AccesoPageState extends ConsumerState<AccesoPage> {
   @override
   void initState() {
     super.initState();
+    _opening = shouldShowIntro(
+      ref.read(lastUseProvider),
+      ref.read(clockProvider)(),
+    );
     _refreshLock();
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_introReady) return;
+    _introReady = true;
+    // En pantallas anchas la tiendita ya está grande y al centro de su panel;
+    // con "quitar animaciones", todo aparece en su sitio.
+    if (!_opening ||
+        screenSizeOf(context) != ScreenSize.mobile ||
+        MediaQuery.disableAnimationsOf(context)) {
+      return;
+    }
+    final intro = _intro = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3100),
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final store = _storeKey.currentContext?.findRenderObject();
+      if (!mounted || store is! RenderBox) return;
+      final screen = MediaQuery.sizeOf(context).center(Offset.zero);
+      setState(
+        () => _toCenter =
+            screen - store.localToGlobal(store.size.center(Offset.zero)),
+      );
+      intro.forward();
+    });
+  }
+
+  /// Quien tiene prisa toca la pantalla y pasa directo al teclado.
+  void _skipIntro() {
+    final intro = _intro;
+    if (intro == null || !intro.isAnimating || intro.value > 0.85) return;
+    intro.animateTo(
+      1,
+      duration: const Duration(milliseconds: 350),
+      curve: CaseritoMotion.out,
+    );
+  }
+
+  /// La tiendita: aparece al centro y un poco más grande, y sube.
+  Widget _store() {
+    final store = Tiendita(
+      height: 132,
+      motion: _opening ? TienditaMotion.opening : TienditaMotion.none,
+    );
+    final intro = _intro;
+    if (intro == null) return store;
+    final fade = CurvedAnimation(
+      parent: intro,
+      curve: const Interval(0, 0.1, curve: Curves.easeOut),
+    );
+    final climb = CurvedAnimation(
+      parent: intro,
+      curve: const Interval(0.47, 0.86, curve: Curves.easeInOutCubic),
+    );
+    return AnimatedBuilder(
+      key: _storeKey,
+      animation: intro,
+      child: store,
+      builder: (context, child) => Opacity(
+        opacity: fade.value,
+        child: Transform.translate(
+          offset: _toCenter * (1 - climb.value),
+          child: Transform.scale(
+            scale: 1 + 0.35 * (1 - climb.value),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// El saludo y el teclado: aparecen poco a poco cuando la tiendita ya
+  /// casi llegó. Se pueden tocar apenas se ven.
+  Widget _reveal(Widget child) {
+    final intro = _intro;
+    if (intro == null) return child;
+    final show = CurvedAnimation(
+      parent: intro,
+      curve: const Interval(0.72, 1, curve: Curves.easeInOut),
+    );
+    return AnimatedBuilder(
+      animation: show,
+      child: child,
+      builder: (context, child) => IgnorePointer(
+        ignoring: show.value < 0.1,
+        child: Opacity(
+          opacity: show.value,
+          alwaysIncludeSemantics: true,
+          child: Transform.translate(
+            offset: Offset(0, 14 * (1 - show.value)),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
   void dispose() {
+    _intro?.dispose();
     _ticker?.cancel();
     super.dispose();
   }
@@ -170,19 +283,12 @@ class _AccesoPageState extends ConsumerState<AccesoPage> {
     final isDesktop = screenSizeOf(context) != ScreenSize.mobile;
     final now = DateTime.now();
 
-    final header = Column(
-      children: [
-        // Móvil: la bodega ilustrada da la bienvenida.
-        const BodegaIllustration(height: 132),
-        const SizedBox(height: CaseritoSpacing.md),
-        Text(
-          '${saludo(now)} · ${fechaLarga(now)}',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
-      ],
+    final greeting = Text(
+      '${saludo(now)} · ${fechaLarga(now)}',
+      textAlign: TextAlign.center,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: scheme.onSurfaceVariant,
+      ),
     );
 
     final Widget pad;
@@ -253,29 +359,45 @@ class _AccesoPageState extends ConsumerState<AccesoPage> {
     final body = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        header,
-        const SizedBox(height: CaseritoSpacing.xl),
-        pad,
+        _store(),
+        _reveal(
+          Column(
+            children: [
+              const SizedBox(height: CaseritoSpacing.md),
+              greeting,
+              const SizedBox(height: CaseritoSpacing.xl),
+              pad,
+            ],
+          ),
+        ),
       ],
     );
 
-    return CaseritoBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(CaseritoSpacing.lg),
-              child: MediaQuery.sizeOf(context).width >= 900
-                  ? _DesktopAccess(pad: pad)
-                  : isDesktop
-                  ? NeuSurface(
-                      level: 3,
-                      radius: 32,
-                      padding: const EdgeInsets.all(CaseritoSpacing.xxl),
-                      child: SizedBox(width: 360, child: body),
-                    )
-                  : body,
+    return Listener(
+      onPointerDown: (_) => _skipIntro(),
+      child: CaseritoBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(CaseritoSpacing.lg),
+                child: MediaQuery.sizeOf(context).width >= 900
+                    ? _DesktopAccess(
+                        pad: pad,
+                        motion: _opening
+                            ? TienditaMotion.opening
+                            : TienditaMotion.none,
+                      )
+                    : isDesktop
+                    ? NeuSurface(
+                        level: 3,
+                        radius: 32,
+                        padding: const EdgeInsets.all(CaseritoSpacing.xxl),
+                        child: SizedBox(width: 360, child: body),
+                      )
+                    : body,
+              ),
             ),
           ),
         ),
@@ -287,8 +409,9 @@ class _AccesoPageState extends ConsumerState<AccesoPage> {
 /// Escritorio: tarjeta en relieve con dos paneles. A la izquierda, la
 /// "pantalla" azul marino con la marca; a la derecha, el teclado.
 class _DesktopAccess extends StatelessWidget {
-  const _DesktopAccess({required this.pad});
+  const _DesktopAccess({required this.pad, required this.motion});
 
+  final TienditaMotion motion;
   final Widget pad;
 
   @override
@@ -323,13 +446,17 @@ class _DesktopAccess extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const CaseritoLogo(size: 56),
-                          const Expanded(
+                          Expanded(
                             child: Center(
                               child: Padding(
-                                padding: EdgeInsets.symmetric(
+                                padding: const EdgeInsets.symmetric(
                                   vertical: CaseritoSpacing.lg,
                                 ),
-                                child: BodegaIllustration(height: 210),
+                                child: Tiendita(
+                                  height: 210,
+                                  motion: motion,
+                                  ground: brand.onHeroMuted,
+                                ),
                               ),
                             ),
                           ),

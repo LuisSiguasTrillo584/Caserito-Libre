@@ -42,7 +42,7 @@ class NeuSurface extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color.lerp(base, Colors.white, 0.28)!,
+            Color.lerp(base, Colors.white, depth.sheen)!,
             base,
             Color.lerp(base, Colors.black, 0.02)!,
           ],

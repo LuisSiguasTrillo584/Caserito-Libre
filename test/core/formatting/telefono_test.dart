@@ -5,10 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('celulares válidos y de ejemplo', () {
-    expect(isValidPhone('987654321'), isTrue);
+    expect(isValidPhone('900000000'), isTrue);
     expect(isValidPhone('98741****'), isTrue);
     expect(isExamplePhone('98741****'), isTrue);
-    expect(isExamplePhone('987410000'), isFalse);
+    expect(isExamplePhone('900000001'), isFalse);
     expect(isValidPhone('8874****'), isFalse);
     expect(isValidPhone('9874*****'), isFalse);
   });

@@ -8,20 +8,18 @@ import '../../../core/router/destinations.dart';
 import '../../../core/theme/caserito_theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../acceso/presentation/session_controller.dart';
-import '../../compras/domain/compra.dart';
 import '../../compras/presentation/compras_controller.dart';
-import '../../ventas/domain/producto_venta.dart';
 import '../domain/producto.dart';
 import 'inventario_controller.dart';
 import 'salidas_controller.dart';
+import 'widgets/ficha_presentacion.dart';
 import 'widgets/sacar_stock_sheet.dart';
 import 'widgets/se_acabo_sheet.dart';
 import '../domain/salida.dart';
 import 'widgets/product_image.dart';
 
-/// Ficha de producto con aire de tarjeta de tienda fina: foto (o
-/// ilustración) en círculo con anillo, nombre con serifa y cada
-/// presentación con su precio.
+/// Ficha de producto: qué es, y por cada presentación cuánto queda, los
+/// precios y cuándo vence.
 class ProductoDetallePage extends ConsumerWidget {
   const ProductoDetallePage({super.key, required this.typeId});
 
@@ -76,7 +74,9 @@ class ProductoDetallePage extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _ProductCard(type: type),
+                    _ProductHeader(type: type),
+                    const SizedBox(height: CaseritoSpacing.lg),
+                    _Presentations(type: type),
                     const SizedBox(height: CaseritoSpacing.lg),
                     _Actions(type: type),
                   ],
@@ -90,301 +90,101 @@ class ProductoDetallePage extends ConsumerWidget {
   }
 }
 
-class _ProductCard extends ConsumerWidget {
-  const _ProductCard({required this.type});
+/// Una debajo de otra; en pantallas anchas, de a dos.
+class _Presentations extends StatelessWidget {
+  const _Presentations({required this.type});
 
   final ProductType type;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final brand = context.brand;
-    final now = ref.watch(clockProvider)();
-    final kinds = {
-      for (final p in type.presentations)
-        p.unit.decimals
-            ? 'por ${p.unit == SaleUnit.kg ? 'kilo' : p.unit.short}'
-            : 'por unidad',
-    }.join(' y ');
-
-    final title = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          type.name.toUpperCase(),
-          style: CaseritoTypography.serif(
-            34,
-            weight: 500,
-          ).copyWith(color: scheme.onSurface, letterSpacing: 1),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          '${type.category}, se vende $kinds',
-          style: CaseritoTypography.serif(
-            18,
-            weight: 400,
-          ).copyWith(color: brand.warmText, fontStyle: FontStyle.italic),
-        ),
-        if (type.isFictitious) ...[
-          const SizedBox(height: 6),
-          Text(
-            'Dato ficticio de demostración',
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: context.statusColors.expiring.foreground,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      const gap = CaseritoSpacing.lg;
+      final two = c.maxWidth >= 720 && type.presentations.length > 1;
+      final width = two ? (c.maxWidth - gap) / 2 : c.maxWidth;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (final p in type.presentations)
+            SizedBox(
+              width: width,
+              child: _Presentation(type: type, presentation: p),
             ),
-          ),
         ],
-      ],
-    );
+      );
+    },
+  );
+}
 
-    final presentations = Column(
+/// Foto chica, nombre y categoría: lo justo para saber qué producto es.
+class _ProductHeader extends StatelessWidget {
+  const _ProductHeader({required this.type});
+
+  final ProductType type;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
       children: [
-        for (final p in type.presentations)
-          _PresentationRow(
-            type: type,
-            presentation: p,
-            now: now,
-            alertDays: type.effectiveAlertDays,
-          ),
-      ],
-    );
-
-    return NeuSurface(
-      level: 2.5,
-      radius: 28,
-      padding: const EdgeInsets.all(CaseritoSpacing.xl),
-      child: LayoutBuilder(
-        builder: (context, c) {
-          final wide = c.maxWidth >= 640;
-          final image = ProductImage(type: type, size: wide ? 240 : 190);
-          final divider = Container(
-            height: 1.5,
-            margin: const EdgeInsets.symmetric(vertical: CaseritoSpacing.lg),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  brand.warm.withValues(alpha: 0.6),
-                  brand.warm.withValues(alpha: 0),
-                ],
+        ProductImage(type: type, size: 84),
+        const SizedBox(width: CaseritoSpacing.md),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                type.name,
+                style: CaseritoTypography.serif(
+                  28,
+                  weight: 700,
+                ).copyWith(color: theme.colorScheme.onSurface),
               ),
-            ),
-          );
-          if (wide) {
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                image,
-                const SizedBox(width: CaseritoSpacing.xxl),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [title, divider, presentations],
+              if (type.isFictitious)
+                Text(
+                  'Dato ficticio de demostración',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: context.statusColors.expiring.foreground,
                   ),
                 ),
-              ],
-            );
-          }
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(child: image),
-              const SizedBox(height: CaseritoSpacing.lg),
-              title,
-              divider,
-              presentations,
             ],
-          );
-        },
-      ),
+          ),
+        ),
+      ],
     );
   }
 }
 
-class _PresentationRow extends ConsumerWidget {
-  const _PresentationRow({
-    required this.type,
-    required this.presentation,
-    required this.now,
-    required this.alertDays,
-  });
+class _Presentation extends ConsumerWidget {
+  const _Presentation({required this.type, required this.presentation});
 
   final ProductType type;
   final Presentation presentation;
-  final DateTime now;
-  final int alertDays;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final p = presentation;
-    final lots = ref
+    final hasLots = ref
         .watch(lotsProvider)
-        .where((l) => l.presentationId == p.id && l.remaining > 0)
-        .toList();
-    final avgCost = averageCostCents(lots, p.id);
-    final tol = openTolerance(lots, p.id);
-    final stockLine = tol > 0 && p.stock > 0
-        ? '≈ ${formatQuantity(p.stock)} ${p.unit.short} '
-              '(± ${formatQuantity(tol)} ${p.unit.short})'
-        : '${formatQuantity(p.stock)} ${p.unit.short}';
-    final status = p.statusAt(now, alertDays: alertDays);
-    final exp = p.nearestExpiry;
-    // Cada compra es un lote con su fecha (lo que vence primero, primero).
-    final ordered = fefoOrder(lots);
-    final showLots = ordered.any((l) => l.expiry != null);
-    String lotText(Lot l) {
-      final qty = '${formatQuantity(l.remaining)} ${p.unit.short}';
-      final e = l.expiry;
-      if (e == null) return '$qty · sin vencimiento';
-      final days = DateTime(
-        e.year,
-        e.month,
-        e.day,
-      ).difference(DateTime(now.year, now.month, now.day)).inDays;
-      final when = days < 0
-          ? 'venció el ${formatDate(e)}'
-          : days == 0
-          ? 'vence hoy'
-          : 'vence el ${formatDate(e)}';
-      return '$qty · $when';
-    }
-
-    final unitWord = p.unit.decimals
-        ? 'por ${p.unit == SaleUnit.kg ? 'kilo' : p.unit.short}'
-        : 'por unidad';
-
-    final row = Semantics(
-      label:
-          '${p.label.isEmpty ? 'Unidad' : p.label}, precio de venta '
-          '${formatCents(p.priceCents)} $unitWord'
-          '${avgCost != null ? ', precio de compra ${formatCents(avgCost)}' : ''}, stock $stockLine, '
-          '${status.label}'
-          '${showLots ? ', lotes: ${ordered.map(lotText).join('; ')}' : ''}',
-      excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: CaseritoSpacing.md),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Icon(Icons.check_box_outlined, color: context.brand.warm),
-            ),
-            const SizedBox(width: CaseritoSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    p.label.isEmpty ? 'Unidad' : p.label,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  Text(
-                    'Stock $stockLine'
-                    '${p.minStock > 0 ? ' · mín. ${formatQuantity(p.minStock)}' : ''}'
-                    '${p.barcode != null ? ' · ${p.barcode}' : ''}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  if (avgCost != null)
-                    Builder(
-                      builder: (context) {
-                        final gain = p.priceCents - avgCost;
-                        final tone = gain < 0
-                            ? context.statusColors.out
-                            : context.statusColors.normal;
-                        return Text(
-                          'Precio de compra ${formatCents(avgCost)} · '
-                          '${gain < 0 ? 'pierdes' : 'ganas'} '
-                          '${marginPercent(avgCost, p.priceCents).abs().toStringAsFixed(0)} % · '
-                          '${lots.length} ${lots.length == 1 ? 'lote' : 'lotes'}',
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: tone.foreground,
-                          ),
-                        );
-                      },
-                    ),
-                  if (showLots) ...[
-                    for (final l in ordered.take(4))
-                      Text(
-                        lotText(l),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: context.statusColors.expiring.foreground,
-                        ),
-                      ),
-                    if (ordered.length > 4)
-                      Text(
-                        'y ${ordered.length - 4} lotes más',
-                        style: theme.textTheme.labelSmall,
-                      ),
-                  ] else if (exp != null)
-                    Text(
-                      'Lote más próximo vence en '
-                      '${exp.difference(now).inDays} días',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: context.statusColors.expiring.foreground,
-                      ),
-                    ),
-                  if (status != StockStatus.normal) ...[
-                    const SizedBox(height: 4),
-                    StatusChip(status: status),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(width: CaseritoSpacing.sm),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  formatCents(p.priceCents),
-                  style: CaseritoTypography.serif(26, weight: 500).copyWith(
-                    color: context.brand.warmText,
-                    fontFeatures: const [FontFeature.liningFigures()],
-                  ),
-                ),
-                Text(
-                  'precio de venta',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                Text(
-                  unitWord,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-
+        .any((l) => l.presentationId == p.id && l.remaining > 0);
     // A granel (kg, L): cuando se termina el saco se cierra y se ve si
     // quedó algo por explicar o si sobró.
-    final canClose = p.unit.decimals && (lots.isNotEmpty || p.stock != 0);
-    if (!canClose) return row;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        row,
-        Padding(
-          padding: const EdgeInsets.only(
-            left: 24 + CaseritoSpacing.sm,
-            bottom: CaseritoSpacing.md,
-          ),
-          child: TextButton.icon(
-            onPressed: () => _closeOut(context, ref),
-            icon: const Icon(Icons.inventory_outlined),
-            label: Text('Se acabó ${bulkWord(p)}'),
-          ),
-        ),
-      ],
+    final canClose = p.unit.decimals && (hasLots || p.stock != 0);
+    return PresentationCard(
+      type: type,
+      presentation: p,
+      now: ref.watch(clockProvider)(),
+      footer: canClose
+          ? Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _closeOut(context, ref),
+                icon: const Icon(Icons.inventory_outlined),
+                label: Text('Se acabó ${bulkWord(p)}'),
+              ),
+            )
+          : null,
     );
   }
 

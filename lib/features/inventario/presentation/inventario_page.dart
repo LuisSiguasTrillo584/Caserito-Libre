@@ -15,11 +15,15 @@ import '../../compras/domain/compra.dart';
 import '../../compras/presentation/compras_controller.dart';
 import '../domain/producto.dart';
 import 'inventario_controller.dart';
+import 'widgets/estante.dart';
+import 'widgets/inventario_movil.dart';
 import 'widgets/product_image.dart';
 
 /// Inventario por secciones (categorías). La búsqueda es general: con texto,
 /// busca en todas las categorías a la vez.
-/// - Móvil y tablet: tarjetas con foto o ilustración.
+/// - Móvil: primero lo que toca comprar y luego un cajón por categoría, con
+///   los productos en repisas.
+/// - Tablet: tarjetas con foto o ilustración.
 /// - Escritorio: tabla por presentación. Ctrl+F busca, Ctrl+N crea.
 class InventarioPage extends ConsumerStatefulWidget {
   const InventarioPage({super.key});
@@ -66,6 +70,8 @@ class _InventarioPageState extends ConsumerState<InventarioPage> {
 
     final header = PageHeader(
       title: 'Inventario',
+      serifTitle: mobile,
+      subtitleOnTop: mobile,
       subtitle: '${summary.types} productos · ${summary.toRestock} por reponer',
       actions: [
         if (mobile)
@@ -109,7 +115,10 @@ class _InventarioPageState extends ConsumerState<InventarioPage> {
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
-                hintText: 'Buscar en todo el inventario',
+                // Corto en el celular para que entre entero con letra grande.
+                hintText: mobile
+                    ? 'Buscar producto'
+                    : 'Buscar en todo el inventario',
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: filter.query.isEmpty
                     ? null
@@ -130,10 +139,13 @@ class _InventarioPageState extends ConsumerState<InventarioPage> {
             ),
           ),
           const SizedBox(height: CaseritoSpacing.sm),
-          _CategoryBar(searching: filter.query.trim().isNotEmpty),
-          const SizedBox(height: CaseritoSpacing.xs),
-          const _StatusFilterBar(),
-          if (fictitious) ...[
+          // En el celular las categorías son los cajones de abajo.
+          if (!mobile) ...[
+            _CategoryBar(searching: filter.query.trim().isNotEmpty),
+            const SizedBox(height: CaseritoSpacing.xs),
+          ],
+          _StatusFilterBar(singleRow: mobile),
+          if (fictitious && !mobile) ...[
             const SizedBox(height: CaseritoSpacing.xs),
             const _FictitiousNote(),
           ],
@@ -143,6 +155,14 @@ class _InventarioPageState extends ConsumerState<InventarioPage> {
 
     final body = LayoutBuilder(
       builder: (context, c) {
+        final home =
+            filter.filter == InventoryFilter.todos &&
+            filter.query.trim().isEmpty;
+        if (mobile && home && summary.types > 0) {
+          return InventoryHome(
+            footer: fictitious ? const _FictitiousNote() : null,
+          );
+        }
         if (sections.isEmpty) {
           final searching = filter.query.trim().isNotEmpty;
           final (title, message) = searching
@@ -186,6 +206,23 @@ class _InventarioPageState extends ConsumerState<InventarioPage> {
         }
         if (c.maxWidth >= InventarioPage.tableWidth) {
           return _InventoryTable(sections: sections);
+        }
+        if (mobile) {
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(
+              CaseritoSpacing.md,
+              CaseritoSpacing.xs,
+              CaseritoSpacing.md,
+              120,
+            ),
+            children: [
+              for (final (cat, items) in sections) ...[
+                _SectionHeader(category: cat, count: items.length),
+                const SizedBox(height: CaseritoSpacing.xs),
+                ProductList(items: items),
+              ],
+            ],
+          );
         }
         final columns = c.maxWidth >= 600 ? 2 : 1;
         return ListView(
@@ -353,33 +390,55 @@ class _CategoryBar extends ConsumerWidget {
 }
 
 class _StatusFilterBar extends ConsumerWidget {
-  const _StatusFilterBar();
+  const _StatusFilterBar({required this.singleRow});
+
+  /// Celular: una sola fila que se desliza, para dejar sitio a la lista.
+  final bool singleRow;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final current = ref.watch(inventoryFilterProvider).filter;
     final ctrl = ref.read(inventoryFilterProvider.notifier);
     final status = context.statusColors;
+    final shelf = context.shelf;
+    StatusTone toneOf(StockStatus st) => !singleRow
+        ? status.of(st)
+        : st == StockStatus.out
+        ? shelf.critical
+        : shelf.low;
     final items = [
       (InventoryFilter.porReponer, 'Por reponer', StockStatus.low),
       (InventoryFilter.porVencer, 'Por vencer', StockStatus.expiring),
       (InventoryFilter.agotados, 'Agotados', StockStatus.out),
     ];
-    return Wrap(
-      spacing: CaseritoSpacing.xs,
-      runSpacing: CaseritoSpacing.xs,
-      children: [
-        for (final (f, label, st) in items)
-          FilterChip(
-            label: Text(label),
-            avatar: Icon(st.icon, size: 18, color: status.of(st).foreground),
-            selected: current == f,
-            showCheckmark: false,
-            selectedColor: status.of(st).background,
-            materialTapTargetSize: MaterialTapTargetSize.padded,
-            onSelected: (on) => ctrl.setFilter(on ? f : InventoryFilter.todos),
-          ),
-      ],
+    final chips = [
+      for (final (f, label, st) in items)
+        FilterChip(
+          label: Text(label),
+          avatar: Icon(st.icon, size: 18, color: toneOf(st).foreground),
+          selected: current == f,
+          showCheckmark: false,
+          selectedColor: toneOf(st).background,
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+          onSelected: (on) {
+            // En el celular el filtro busca en toda la bodega, no solo en
+            // el cajón abierto.
+            if (singleRow) ctrl.setCategory(null);
+            ctrl.setFilter(on ? f : InventoryFilter.todos);
+          },
+        ),
+    ];
+    if (!singleRow) {
+      return Wrap(
+        spacing: CaseritoSpacing.xs,
+        runSpacing: CaseritoSpacing.xs,
+        children: chips,
+      );
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: Row(spacing: CaseritoSpacing.xs, children: chips),
     );
   }
 }

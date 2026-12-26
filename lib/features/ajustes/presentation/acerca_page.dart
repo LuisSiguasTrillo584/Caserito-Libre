@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/theme/caserito_theme.dart';
+import '../../../core/widgets/illustrations/tiendita.dart';
 import '../data/autoria.dart';
 import '../data/contacto.dart';
 
@@ -82,16 +85,23 @@ class AcercaPage extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: _cream,
         foregroundColor: _brown,
+        centerTitle: true,
         leading: IconButton(
           tooltip: 'Volver',
           onPressed: () =>
               context.canPop() ? context.pop() : context.go('/mas'),
           icon: const Icon(Icons.arrow_back_rounded),
         ),
-        title: Text(
-          'Acerca de Caserito',
-          style: text.titleLarge?.copyWith(color: _brown),
+        // Si no entra, se achica en vez de correrse de su sitio.
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            'Acerca de Caserito',
+            style: text.titleLarge?.copyWith(color: _brown),
+          ),
         ),
+        // Equilibra la flecha de volver: el título queda al centro.
+        actions: const [SizedBox(width: kToolbarHeight)],
       ),
       body: SafeArea(
         child: Center(
@@ -105,14 +115,11 @@ class AcercaPage extends StatelessWidget {
               child: Column(
                 children: [
                   // Ícono, nombre y versión.
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(28),
-                    child: Image.asset(
-                      'assets/branding/caserito_icon.png',
-                      width: 112,
-                      height: 112,
-                      semanticLabel: 'Ícono de Caserito',
-                    ),
+                  // Dibujado, sin el recuadro de fondo del ícono.
+                  Semantics(
+                    image: true,
+                    label: 'Logo de Caserito',
+                    child: const Tiendita(height: 120, ground: _brown),
                   ),
                   const SizedBox(height: CaseritoSpacing.md),
                   Text(
@@ -139,27 +146,33 @@ class AcercaPage extends StatelessWidget {
                   ),
                   const SizedBox(height: CaseritoSpacing.xl),
                   // Separador sutil.
-                  Row(
-                    children: [
-                      const Expanded(child: _Line()),
-                      Flexible(
-                        flex: 3,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: CaseritoSpacing.md,
+                  LayoutBuilder(
+                    builder: (context, c) => Row(
+                      children: [
+                        // Las dos líneas se reparten lo que sobra: así el
+                        // texto queda justo al centro.
+                        const Expanded(child: _Line()),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: math.max(0, c.maxWidth - 64),
                           ),
-                          child: Text(
-                            'Desarrollado por',
-                            textAlign: TextAlign.center,
-                            style: text.labelLarge?.copyWith(
-                              color: _brownMuted,
-                              letterSpacing: 0.5,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: CaseritoSpacing.md,
+                            ),
+                            child: Text(
+                              'Desarrollado por',
+                              textAlign: TextAlign.center,
+                              style: text.labelLarge?.copyWith(
+                                color: _brownMuted,
+                                letterSpacing: 0.5,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const Expanded(child: _Line()),
-                    ],
+                        const Expanded(child: _Line()),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: CaseritoSpacing.xl),
                   // Emblema del creador, sin fondo, sobre el crema de la app.

@@ -21,9 +21,31 @@ void main() {
     final brand = theme.extension<CaseritoBrandColors>()!;
     final cats = theme.extension<CaseritoCategoryColors>()!;
 
+    final shelf = theme.extension<CaseritoShelf>()!;
+    final depth = theme.extension<CaseritoDepth>()!;
+    // La esquina más clara de una tarjeta en relieve.
+    final lit = Color.lerp(depth.base, Colors.white, depth.sheen)!;
+
     group('Contraste tema $name', () {
       // Texto: 4.5:1 (WCAG AA, texto normal).
       final textPairs = <String, (Color, Color)>{
+        for (final (n, tone) in [
+          ('queda poco', shelf.low),
+          ('por agotarse', shelf.critical),
+        ]) ...{
+          'estante $n': (tone.foreground, tone.background),
+          'estante $n/papel': (tone.foreground, shelf.paper),
+          'onSurface/estante $n': (s.onSurface, tone.background),
+        },
+        'onSurface/papel': (s.onSurface, shelf.paper),
+        'onSurfaceVariant/papel': (s.onSurfaceVariant, shelf.paper),
+        'onSurface/tirador': (s.onSurface, shelf.wood),
+        'onSurface/esquina con luz': (s.onSurface, lit),
+        'onSurfaceVariant/esquina con luz': (s.onSurfaceVariant, lit),
+        'primary/esquina con luz': (s.primary, lit),
+        'error/esquina con luz': (s.error, lit),
+        for (final st in StockStatus.values)
+          'estado ${st.name}/esquina con luz': (status.of(st).foreground, lit),
         'onSurface/surface': (s.onSurface, s.surface),
         'onSurfaceVariant/surface': (s.onSurfaceVariant, s.surface),
         'onSurface/card': (s.onSurface, s.surfaceContainerLowest),
@@ -86,6 +108,16 @@ void main() {
           expect(contrast(pair.$1, pair.$2), greaterThanOrEqualTo(4.5));
         });
       });
+
+      // Gusto de la app: nada de morado ni colores fríos en los estados.
+      for (final st in StockStatus.values) {
+        test('estado ${st.name} es un tono crema cálido', () {
+          final tone = status.of(st);
+          for (final c in [tone.foreground, tone.background, tone.accent]) {
+            expect(HSLColor.fromColor(c).hue, inInclusiveRange(5, 50));
+          }
+        });
+      }
 
       // Componentes no textuales (bordes de campos, barras): 3:1 (WCAG 1.4.11).
       final uiPairs = <String, (Color, Color)>{

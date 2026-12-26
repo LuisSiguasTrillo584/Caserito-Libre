@@ -8,6 +8,7 @@ export 'decimal_field.dart';
 export 'empty_state.dart';
 export 'font_picker.dart';
 export 'illustrations/bodega_art.dart';
+export 'illustrations/tiendita.dart';
 export 'kpi_card.dart';
 export 'motion/motion.dart';
 export 'neu/neu_segmented.dart';

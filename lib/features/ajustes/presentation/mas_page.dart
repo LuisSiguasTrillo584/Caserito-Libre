@@ -11,6 +11,7 @@ import '../../acceso/presentation/bloqueo_automatico.dart';
 import '../../acceso/presentation/cambiar_pin_sheet.dart';
 import '../../acceso/presentation/codigo_rescate_widgets.dart';
 import '../../acceso/presentation/session_controller.dart';
+import '../../encargos/presentation/widgets/lista_hoy_card.dart';
 import '../../inventario/data/productos_ejemplo.dart';
 import '../../inventario/presentation/inventario_controller.dart';
 import '../../legal/hoja_legal.dart';
@@ -144,6 +145,8 @@ class _MasPageState extends ConsumerState<MasPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const ListaHoyCard(),
+                const SizedBox(height: CaseritoSpacing.xl),
                 if (isMobile)
                   section(
                     'Secciones',

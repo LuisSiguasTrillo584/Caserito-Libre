@@ -14,6 +14,7 @@ import '../../fiados/presentation/widgets/fiados_widgets.dart';
 import '../../inventario/presentation/inventario_controller.dart';
 import '../domain/encargo.dart';
 import 'encargos_controller.dart';
+import 'widgets/pedido_widgets.dart';
 
 /// Encargos de los clientes, agrupados por para cuándo son.
 class EncargosPage extends ConsumerStatefulWidget {
@@ -111,6 +112,8 @@ class _EncargosPageState extends ConsumerState<EncargosPage> {
                       ),
                       const SizedBox(height: CaseritoSpacing.sm),
                     ],
+                    const PedidosWhatsAppCard(),
+                    const SizedBox(height: CaseritoSpacing.lg),
                     NeuSegmented<bool>(
                       selected: _open,
                       onChanged: (v) => setState(() => _open = v),

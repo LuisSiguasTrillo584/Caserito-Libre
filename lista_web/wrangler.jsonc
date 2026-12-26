@@ -1,0 +1,22 @@
+{
+  "name": "caserito-lista",
+  "main": "src/servidor.js",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["webcrypto_ed25519_spec_verify"],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/b/*", "/api/*", "/tienda", "/privacidad", "/terminos"]
+  },
+  // Cloudflare crea la base y pone su identificador al instalar.
+  "d1_databases": [{ "binding": "DB", "database_name": "caserito-lista", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  // Códigos de las bodegas que pueden publicar aquí. Vacío: cualquiera.
+  // RESPONSABLE y CORREO salen en el aviso de privacidad (opcionales).
+  "vars": { "BODEGAS": "", "RESPONSABLE": "", "CORREO": "" },
+  "ratelimits": [
+    { "name": "LIMITE_SUBIR", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIMITE_VER", "namespace_id": "4102", "simple": { "limit": 120, "period": 60 } }
+  ],
+  "triggers": { "crons": ["17 8 * * *"] }
+}

@@ -1,0 +1,26 @@
+{
+  "name": "caserito-lista",
+  "description": "Lo que hay hoy en tu bodega: la lista del día en un enlace fijo.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "test": "node --test prueba/"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "BODEGAS": {
+        "description": "Pega aquí el código de tu bodega (sale en Caserito, en «Tu propia página»)."
+      },
+      "RESPONSABLE": {
+        "description": "Opcional: el nombre de quien responde por esta página. Se ve en el aviso de privacidad."
+      },
+      "CORREO": {
+        "description": "Opcional: un correo para consultas. Lo ve cualquiera que abra la página."
+      }
+    }
+  }
+}

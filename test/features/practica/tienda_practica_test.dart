@@ -82,6 +82,8 @@ void main() {
     );
     await _settle(t);
 
+    // Termina la entrada lenta de la tiendita.
+    await t.pump(const Duration(seconds: 3));
     // PIN y luego la bienvenida.
     for (final d in '2580'.split('')) {
       await t.tap(find.bySemanticsLabel(d).first);
@@ -89,6 +91,11 @@ void main() {
     }
     await _settle(t);
     expect(find.text('¿Cómo quieres empezar?'), findsOneWidget);
+    // Se recuerda cuándo se usó, aunque Android cierre la app.
+    expect(
+      await t.runAsync(() => real.setting(SettingKeys.lastUse)),
+      isNotNull,
+    );
 
     await t.tap(find.text('Abrir la tienda de práctica'));
     await _settle(t);

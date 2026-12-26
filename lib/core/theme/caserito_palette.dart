@@ -64,9 +64,10 @@ abstract final class CaseritoPalette {
   static const neuHighlightDark = Color(0x14FFFFFF);
   static const neuShadeDark = Color(0x99000000);
 
-  // Error.
-  static const red = Color(0xFFA61B1B);
-  static const redTint = Color(0xFFFBE3E1);
-  static const redDeep = Color(0xFF6E1010);
-  static const redDark = Color(0xFFFFB4AB);
+  // Error y borrar: rojo ladrillo suave, de la misma familia que los
+  // estados.
+  static const red = Color(0xFF8C3A26);
+  static const redTint = Color(0xFFF3CFC4);
+  static const redDeep = Color(0xFF5A2114);
+  static const redDark = Color(0xFFF2B5A3);
 }

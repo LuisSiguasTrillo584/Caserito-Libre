@@ -41,6 +41,29 @@ class SessionState {
   );
 }
 
+/// Última vez que se usó la app. Se guarda: Android puede cerrar la app en
+/// segundo plano y eso no cuenta como "mucho tiempo sin usarla".
+class LastUseController extends Notifier<DateTime?> {
+  @override
+  DateTime? build() => ref.read(realLoadedDataProvider)?.lastUse;
+
+  void mark() => state = ref.read(clockProvider)();
+}
+
+final lastUseProvider = NotifierProvider<LastUseController, DateTime?>(
+  LastUseController.new,
+);
+
+/// Tiempo sin usar la app para volver a ver la entrada de la tiendita.
+const introAfter = Duration(hours: 3);
+
+/// Si toca mostrar la entrada (con el reloj atrasado, también).
+bool shouldShowIntro(DateTime? lastUse, DateTime now) {
+  if (lastUse == null) return true;
+  final away = now.difference(lastUse);
+  return away.isNegative || away >= introAfter;
+}
+
 /// Resultado de un intento de acceso.
 enum UnlockResult { ok, wrongPin, lockedOut }
 
@@ -74,7 +97,10 @@ class SessionController extends Notifier<SessionState> {
   }
 
   /// Abre la sesión sin pedir PIN (justo después de crearlo).
-  void unlockAfterSetup() => state = const SessionState(unlocked: true);
+  void unlockAfterSetup() {
+    ref.read(lastUseProvider.notifier).mark();
+    state = const SessionState(unlocked: true);
+  }
 
   DateTime _now() => ref.read(clockProvider)();
 
@@ -91,6 +117,7 @@ class SessionController extends Notifier<SessionState> {
 
     final ok = await ref.read(pinVerifierProvider).verify(pin);
     if (ok) {
+      ref.read(lastUseProvider.notifier).mark();
       state = const SessionState(unlocked: true);
       return UnlockResult.ok;
     }
@@ -126,8 +153,12 @@ class SessionController extends Notifier<SessionState> {
     return UnlockResult.wrongPin;
   }
 
-  /// Bloquea la app (botón "Bloquear" o al volver de segundo plano).
-  void lock() => state = state.copyWith(unlocked: false);
+  /// Bloquea la app: con el botón "Bloquear" o, si [away], al volver
+  /// después de un rato en otra app.
+  void lock({bool away = false}) {
+    if (!away) ref.read(lastUseProvider.notifier).mark();
+    state = state.copyWith(unlocked: false);
+  }
 }
 
 final sessionProvider = NotifierProvider<SessionController, SessionState>(

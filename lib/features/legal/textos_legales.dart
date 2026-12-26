@@ -2,8 +2,8 @@ import '../ajustes/presentation/acerca_page.dart'
     show creatorEmail, creatorName, officialDownloadLabel;
 
 /// Versión de los textos legales. Si cambian, subir el número y la fecha.
-const legalVersion = 1;
-const legalDate = '11 de diciembre de 2026';
+const legalVersion = 3;
+const legalDate = '25 de diciembre de 2026';
 
 /// Una parte de un documento legal: título y párrafos.
 class LegalSection {
@@ -87,7 +87,8 @@ const privacyNotice = LegalDocument(
   title: 'Aviso de privacidad',
   intro:
       'Tus datos se quedan en tu equipo. Caserito no tiene cuentas, ni '
-      'publicidad, ni rastreo, y no envía tus datos por internet. Versión '
+      'publicidad, ni rastreo, y no se conecta a internet. Solo sale lo '
+      'que tú decidas compartir o publicar. Versión '
       '$legalVersion, del $legalDate.',
   sections: [
     LegalSection('1. Qué datos guarda', [
@@ -108,6 +109,15 @@ const privacyNotice = LegalDocument(
           'propias reglas.',
       'Los reportes de Excel que exportes no van cifrados: compártelos solo '
           'con quien corresponda.',
+      'Pedidos por WhatsApp: al abrir "Pegar un pedido", la app lee el '
+          'último texto que copiaste para armar el pedido. Lo hace solo en '
+          'esa pantalla, no guarda el mensaje y no lo envía a nadie. La '
+          'lista del día y tus respuestas salen solo cuando tú las compartes.',
+      'Tu lista en internet (opcional): si la activas, se abre tu navegador '
+          'y se publican el nombre de tu bodega, tus productos con sus '
+          'precios y, si lo pones, tu WhatsApp. Cualquiera con el enlace '
+          'puede verlos. Tus clientes, ventas, fiados y caja nunca se envían. '
+          'Puedes quitarla cuando quieras desde "Lo que hay hoy".',
     ]),
     LegalSection('4. Datos de tus clientes', [
       'Si anotas a tus clientes de fiado, tú eres responsable de esos datos '

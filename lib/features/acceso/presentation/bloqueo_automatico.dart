@@ -64,7 +64,11 @@ class _AutoLockGuardState extends ConsumerState<AutoLockGuard>
     final now = ref.read(clockProvider)();
     switch (state) {
       case AppLifecycleState.hidden || AppLifecycleState.paused:
-        _leftAt ??= now;
+        if (_leftAt != null) return;
+        _leftAt = now;
+        if (ref.read(sessionProvider).unlocked) {
+          ref.read(lastUseProvider.notifier).mark();
+        }
       case AppLifecycleState.resumed:
         final left = _leftAt;
         _leftAt = null;
@@ -72,7 +76,7 @@ class _AutoLockGuardState extends ConsumerState<AutoLockGuard>
         final session = ref.read(sessionProvider);
         if (session.unlocked &&
             shouldAutoLock(left, now, ref.read(autoLockProvider))) {
-          ref.read(sessionProvider.notifier).lock();
+          ref.read(sessionProvider.notifier).lock(away: true);
         }
       case AppLifecycleState.inactive || AppLifecycleState.detached:
         break;

@@ -7,6 +7,7 @@ import '../../../core/formatting/fechas.dart';
 import '../../../core/formatting/soles.dart';
 import '../../../core/theme/caserito_theme.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../acceso/presentation/session_controller.dart';
 import '../domain/caja.dart';
 import 'caja_controller.dart';
 
@@ -150,6 +151,20 @@ class _CajaPageState extends ConsumerState<CajaPage> {
               child: ListView(
                 padding: const EdgeInsets.all(CaseritoSpacing.lg),
                 children: [
+                  // Caja cerrada: la tiendita también cierra.
+                  if (p.lastClose case final close?) ...[
+                    Tiendita(
+                      key: ValueKey(close.closedAt),
+                      height: 104,
+                      // Se cierra en el momento; al volver, ya está cerrada.
+                      motion:
+                          ref.read(clockProvider)().difference(close.closedAt) <
+                              const Duration(seconds: 5)
+                          ? TienditaMotion.closing
+                          : TienditaMotion.closed,
+                    ),
+                    const SizedBox(height: CaseritoSpacing.md),
+                  ],
                   // Lo importante primero: cuánto debería haber.
                   NeuSurface(
                     radius: CaseritoRadii.lg,

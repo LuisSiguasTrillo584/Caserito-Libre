@@ -17,6 +17,8 @@ import '../features/compras/presentation/compras_controller.dart';
 import '../features/compras/presentation/lista_compras_controller.dart';
 import '../features/encargos/domain/encargo.dart';
 import '../features/encargos/presentation/encargos_controller.dart';
+import '../features/encargos/presentation/lista_hoy_prefs.dart';
+import '../features/encargos/presentation/lista_web_controller.dart';
 import '../features/fiados/domain/fiado.dart';
 import '../features/fiados/presentation/fiados_controller.dart';
 import '../features/inventario/domain/producto.dart';
@@ -80,6 +82,14 @@ class PersistenceCoordinator {
     watch(shoppingListProvider, (p, n) => _shopping(n));
     watch(stockOutsProvider, (p, n) => _stockOuts(p ?? const [], n));
     watch(cashProvider, (p, n) => _cash(p ?? const CashState(), n));
+    watch(
+      todayListPrefsProvider,
+      (p, n) => db.putSetting(SettingKeys.todayList, n.toJson()),
+    );
+    watch(listaWebProvider, (p, n) async {
+      if (n == null) return;
+      await db.putSetting(SettingKeys.listaWeb, n.toJson());
+    });
     // Apariencia, intentos de PIN y bloqueo: siempre en la tienda real.
     final settings = ref.read(realDatabaseProvider) ?? db;
     watch(appearanceProvider, (p, n) async {
@@ -92,6 +102,10 @@ class PersistenceCoordinator {
       autoLockProvider,
       (p, n) => settings.putSetting(SettingKeys.autoLockMinutes, '$n'),
     );
+    watch(lastUseProvider, (p, n) async {
+      if (n == null) return;
+      await settings.putSetting(SettingKeys.lastUse, n.toIso8601String());
+    });
 
     if (firstRun) {
       _enqueue(() => db.putSetting(SettingKeys.initialized, '1'));

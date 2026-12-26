@@ -36,8 +36,41 @@ class StatusTone {
   );
 }
 
-/// Colores de estado de inventario. "Por vencer" va en violeta (no naranja)
-/// para no confundirse con "Stock bajo", también con daltonismo.
+/// Los estados van solo en cremas suaves, según lo que queda: crema, naranja
+/// crema y rojo crema. El estante usa estos mismos tonos.
+const _creamLight = StatusTone(
+  foreground: Color(0xFF5C4A2E),
+  background: Color(0xFFEFE6D3),
+  accent: Color(0xFF8A7347),
+);
+const _orangeCreamLight = StatusTone(
+  foreground: Color(0xFF6B4310),
+  background: Color(0xFFF6DDBF),
+  accent: Color(0xFFB0702A),
+);
+const _redCreamLight = StatusTone(
+  foreground: Color(0xFF74301F),
+  background: Color(0xFFF3CFC4),
+  accent: Color(0xFFB0583F),
+);
+const _creamDark = StatusTone(
+  foreground: Color(0xFFE6D3B0),
+  background: Color(0xFF322A1E),
+  accent: Color(0xFFB59B6C),
+);
+const _orangeCreamDark = StatusTone(
+  foreground: Color(0xFFF0C890),
+  background: Color(0xFF3A2C18),
+  accent: Color(0xFFD9A05C),
+);
+const _redCreamDark = StatusTone(
+  foreground: Color(0xFFF2B5A3),
+  background: Color(0xFF40241C),
+  accent: Color(0xFFD98A74),
+);
+
+/// Colores de estado de inventario. "Por vencer" comparte el naranja crema
+/// con "Stock bajo": los distinguen el icono y la palabra, que siempre van.
 @immutable
 class CaseritoStatusColors extends ThemeExtension<CaseritoStatusColors> {
   const CaseritoStatusColors({
@@ -60,49 +93,17 @@ class CaseritoStatusColors extends ThemeExtension<CaseritoStatusColors> {
   };
 
   static const light = CaseritoStatusColors(
-    normal: StatusTone(
-      foreground: Color(0xFF0B6B4B),
-      background: Color(0xFFDDF4EA),
-      accent: CaseritoPalette.emerald,
-    ),
-    low: StatusTone(
-      foreground: Color(0xFF8A4B00),
-      background: Color(0xFFFCEFD6),
-      accent: Color(0xFFC97A00),
-    ),
-    out: StatusTone(
-      foreground: Color(0xFFA61B1B),
-      background: Color(0xFFFBE3E1),
-      accent: Color(0xFFA61B1B),
-    ),
-    expiring: StatusTone(
-      foreground: Color(0xFF5B2BB5),
-      background: Color(0xFFECE6FA),
-      accent: Color(0xFF5B2BB5),
-    ),
+    normal: _creamLight,
+    low: _orangeCreamLight,
+    out: _redCreamLight,
+    expiring: _orangeCreamLight,
   );
 
   static const dark = CaseritoStatusColors(
-    normal: StatusTone(
-      foreground: Color(0xFF6EE7B7),
-      background: Color(0xFF0F3A2C),
-      accent: Color(0xFF3DD9A0),
-    ),
-    low: StatusTone(
-      foreground: Color(0xFFFFC46B),
-      background: Color(0xFF3A2A0C),
-      accent: Color(0xFFFFB547),
-    ),
-    out: StatusTone(
-      foreground: Color(0xFFFF9C94),
-      background: Color(0xFF3D1414),
-      accent: Color(0xFFFF8178),
-    ),
-    expiring: StatusTone(
-      foreground: Color(0xFFC9B2FF),
-      background: Color(0xFF2C1E4D),
-      accent: Color(0xFFB399FF),
-    ),
+    normal: _creamDark,
+    low: _orangeCreamDark,
+    out: _redCreamDark,
+    expiring: _orangeCreamDark,
   );
 
   @override
@@ -194,7 +195,7 @@ class CaseritoBrandColors extends ThemeExtension<CaseritoBrandColors> {
     onHeroMuted: CaseritoPalette.navyOnDarkText,
     heroAccent: CaseritoPalette.mint,
     positive: Color(0xFF6EE7B7),
-    negative: Color(0xFFFF9C94),
+    negative: CaseritoPalette.redDark,
     warm: CaseritoPalette.terracotta,
     warmText: CaseritoPalette.terracottaDark,
     warmTint: Color(0xFF3D2216),
@@ -270,6 +271,7 @@ class CaseritoDepth extends ThemeExtension<CaseritoDepth> {
     required this.highlight,
     required this.shade,
     required this.bevel,
+    required this.sheen,
     required this.textureOpacity,
   });
 
@@ -284,6 +286,10 @@ class CaseritoDepth extends ThemeExtension<CaseritoDepth> {
   /// Filo de luz de 1 px en el borde superior (efecto físico).
   final Color bevel;
 
+  /// Cuánto blanco se mezcla en la esquina que mira a la luz (0 a 1). De
+  /// noche va muy bajo: si no, deja una mancha gris detrás de las letras.
+  final double sheen;
+
   /// Opacidad del grano del fondo (0 = sin textura).
   final double textureOpacity;
 
@@ -293,6 +299,7 @@ class CaseritoDepth extends ThemeExtension<CaseritoDepth> {
     highlight: CaseritoPalette.neuHighlight,
     shade: CaseritoPalette.neuShade,
     bevel: Color(0xCCFFFFFF),
+    sheen: 0.28,
     textureOpacity: 0.6,
   );
 
@@ -302,6 +309,7 @@ class CaseritoDepth extends ThemeExtension<CaseritoDepth> {
     highlight: CaseritoPalette.neuHighlightDark,
     shade: CaseritoPalette.neuShadeDark,
     bevel: Color(0x1AFFFFFF),
+    sheen: 0.05,
     textureOpacity: 0.35,
   );
 
@@ -322,6 +330,7 @@ class CaseritoDepth extends ThemeExtension<CaseritoDepth> {
     Color? highlight,
     Color? shade,
     Color? bevel,
+    double? sheen,
     double? textureOpacity,
   }) => CaseritoDepth(
     base: base ?? this.base,
@@ -329,6 +338,7 @@ class CaseritoDepth extends ThemeExtension<CaseritoDepth> {
     highlight: highlight ?? this.highlight,
     shade: shade ?? this.shade,
     bevel: bevel ?? this.bevel,
+    sheen: sheen ?? this.sheen,
     textureOpacity: textureOpacity ?? this.textureOpacity,
   );
 
@@ -342,6 +352,7 @@ class CaseritoDepth extends ThemeExtension<CaseritoDepth> {
       highlight: l(highlight, other.highlight),
       shade: l(shade, other.shade),
       bevel: l(bevel, other.bevel),
+      sheen: sheen + (other.sheen - sheen) * t,
       textureOpacity:
           textureOpacity + (other.textureOpacity - textureOpacity) * t,
     );
@@ -369,7 +380,7 @@ class CategoryTone {
 class CaseritoCategoryColors extends ThemeExtension<CaseritoCategoryColors> {
   const CaseritoCategoryColors(this.tones);
 
-  /// Seis tonos: ámbar, verde azulado, cielo, terracota, violeta, verde.
+  /// Seis tonos: ámbar, verde azulado, cielo, terracota, rosa viejo, verde.
   final List<(Color fg, Color bg)> tones;
 
   static const _known = <String, (int, IconData)>{
@@ -408,7 +419,7 @@ class CaseritoCategoryColors extends ThemeExtension<CaseritoCategoryColors> {
     (Color(0xFF0F5E5A), Color(0xFFD4EFEC)),
     (Color(0xFF164E7A), Color(0xFFDCEAF7)),
     (Color(0xFF8F3412), Color(0xFFF8DCCB)),
-    (Color(0xFF5B2BB5), Color(0xFFE9E1F8)),
+    (Color(0xFF7A3B4E), Color(0xFFF3DFE2)),
     (Color(0xFF2F5E14), Color(0xFFDDEDCB)),
   ]);
 
@@ -417,7 +428,7 @@ class CaseritoCategoryColors extends ThemeExtension<CaseritoCategoryColors> {
     (Color(0xFF7FD9CF), Color(0xFF0E3330)),
     (Color(0xFF9CC8FF), Color(0xFF13304A)),
     (Color(0xFFF2A07B), Color(0xFF3D2216)),
-    (Color(0xFFC9B2FF), Color(0xFF2C1E4D)),
+    (Color(0xFFE8BBC6), Color(0xFF3A2329)),
     (Color(0xFFB5E08C), Color(0xFF213511)),
   ]);
 
@@ -434,4 +445,112 @@ class CaseritoCategoryColors extends ThemeExtension<CaseritoCategoryColors> {
 extension CaseritoCategoryContext on BuildContext {
   CaseritoCategoryColors get categories =>
       Theme.of(this).extension<CaseritoCategoryColors>()!;
+}
+
+/// Colores del estante y de la lista de compra: madera, papel y envases.
+/// Los estados van solo en cremas suaves (naranja crema y rojo crema) y
+/// siempre acompañados de una palabra.
+@immutable
+class CaseritoShelf extends ThemeExtension<CaseritoShelf> {
+  const CaseritoShelf({
+    required this.wood,
+    required this.woodLight,
+    required this.paper,
+    required this.glass,
+    required this.outline,
+    required this.content,
+    required this.contentLow,
+    required this.contentCritical,
+    required this.low,
+    required this.critical,
+  });
+
+  final Color wood;
+  final Color woodLight;
+  final Color paper;
+  final Color glass;
+  final Color outline;
+  final Color content;
+  final Color contentLow;
+  final Color contentCritical;
+
+  /// Queda poco o vence pronto.
+  final StatusTone low;
+
+  /// Por agotarse o agotado.
+  final StatusTone critical;
+
+  static const light = CaseritoShelf(
+    wood: Color(0xFFD3BF9F),
+    woodLight: Color(0xFFE9DAC0),
+    paper: Color(0xFFFDFAF4),
+    glass: Color(0xFFFDFBF7),
+    outline: Color(0xFF6B5B43),
+    content: Color(0xFFDCC39A),
+    contentLow: Color(0xFFEDBB82),
+    contentCritical: Color(0xFFE3A08C),
+    low: _orangeCreamLight,
+    critical: _redCreamLight,
+  );
+
+  static const dark = CaseritoShelf(
+    wood: Color(0xFF54432F),
+    woodLight: Color(0xFF6B573F),
+    paper: Color(0xFF2A241F),
+    glass: Color(0xFF2E2823),
+    outline: Color(0xFFC9B595),
+    content: Color(0xFF7D6847),
+    contentLow: Color(0xFF9A6A35),
+    contentCritical: Color(0xFF99574A),
+    low: _orangeCreamDark,
+    critical: _redCreamDark,
+  );
+
+  @override
+  CaseritoShelf copyWith({
+    Color? wood,
+    Color? woodLight,
+    Color? paper,
+    Color? glass,
+    Color? outline,
+    Color? content,
+    Color? contentLow,
+    Color? contentCritical,
+    StatusTone? low,
+    StatusTone? critical,
+  }) => CaseritoShelf(
+    wood: wood ?? this.wood,
+    woodLight: woodLight ?? this.woodLight,
+    paper: paper ?? this.paper,
+    glass: glass ?? this.glass,
+    outline: outline ?? this.outline,
+    content: content ?? this.content,
+    contentLow: contentLow ?? this.contentLow,
+    contentCritical: contentCritical ?? this.contentCritical,
+    low: low ?? this.low,
+    critical: critical ?? this.critical,
+  );
+
+  @override
+  CaseritoShelf lerp(CaseritoShelf? other, double t) {
+    if (other == null) return this;
+    Color l(Color a, Color b) => Color.lerp(a, b, t)!;
+    return CaseritoShelf(
+      wood: l(wood, other.wood),
+      woodLight: l(woodLight, other.woodLight),
+      paper: l(paper, other.paper),
+      glass: l(glass, other.glass),
+      outline: l(outline, other.outline),
+      content: l(content, other.content),
+      contentLow: l(contentLow, other.contentLow),
+      contentCritical: l(contentCritical, other.contentCritical),
+      low: StatusTone.lerp(low, other.low, t),
+      critical: StatusTone.lerp(critical, other.critical, t),
+    );
+  }
+}
+
+/// Acceso corto: `context.shelf`.
+extension CaseritoShelfContext on BuildContext {
+  CaseritoShelf get shelf => Theme.of(this).extension<CaseritoShelf>()!;
 }

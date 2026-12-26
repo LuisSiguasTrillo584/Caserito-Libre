@@ -125,6 +125,9 @@ void main() {
       privacyNotice.intro,
       for (final s in privacyNotice.sections) ...s.paragraphs,
     ].join(' ');
-    expect(notice, contains('no envía tus datos por internet'));
+    expect(notice, contains('no se conecta a internet'));
+    // Lo único que se puede publicar, dicho con claridad.
+    expect(notice, contains('Tu lista en internet (opcional)'));
+    expect(notice, contains('Tus clientes, ventas, fiados y caja nunca se'));
   });
 }

@@ -12,10 +12,14 @@ class PageHeader extends StatelessWidget {
     this.leading,
     this.subtitleOnTop = false,
     this.compact = false,
+    this.serifTitle = false,
   });
 
   /// Título más pequeño (celular): ocupa menos alto.
   final bool compact;
+
+  /// Título con la serifa elegante de las fichas.
+  final bool serifTitle;
 
   /// El subtítulo va en su propia línea, a todo el ancho, encima del
   /// título (para que no lo corten los íconos de la derecha).
@@ -77,7 +81,12 @@ class PageHeader extends StatelessWidget {
                 title,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: compact
+                style: serifTitle
+                    ? CaseritoTypography.serif(
+                        30,
+                        weight: 700,
+                      ).copyWith(color: theme.colorScheme.onSurface)
+                    : compact
                     ? theme.textTheme.headlineSmall
                     : theme.textTheme.headlineMedium,
               ),
